@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: 'Release version tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
 
 permissions:
   contents: write
@@ -28,10 +34,14 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
 
       - name: Set Version Information
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          RAW_TAG="${{ github.event.inputs.version_tag || github.ref_name }}"
+          VERSION="${RAW_TAG#v}"
+          echo "AUROX_TAG=$RAW_TAG" >> "$GITHUB_ENV"
           echo "AUROX_VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
           echo "AUROX_VERSION_CODE=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
@@ -39,29 +49,37 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aurox-release.jks"
-          echo "KEYSTORE_PATH=$RUNNER_TEMP/aurox-release.jks" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aurox-release.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/aurox-release.jks" >> "$GITHUB_ENV"
+          elif [ -f "debug.keystore.base64" ]; then
+            base64 --decode debug.keystore.base64 > "debug.keystore"
+          fi
 
-      - name: Build Signed Release APK
+      - name: Build APK
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease
-
-      - name: Package APK & SHA-256 Checksum
         run: |
+          if [ -n "$STORE_PASSWORD" ] && [ -n "$KEYSTORE_PATH" ]; then
+            gradle assembleRelease
+            APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          else
+            gradle assembleDebug
+            APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          fi
           mkdir -p release
-          cp app/build/outputs/apk/release/app-release.apk "release/AUROX-${GITHUB_REF_NAME}.apk"
+          cp "$APK_PATH" "release/AUROX-${AUROX_TAG}.apk"
           cd release
-          sha256sum "AUROX-${GITHUB_REF_NAME}.apk" > "AUROX-${GITHUB_REF_NAME}.apk.sha256"
+          sha256sum "AUROX-${AUROX_TAG}.apk" > "AUROX-${AUROX_TAG}.apk.sha256"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: AUROX ${{ github.ref_name }}
+          tag_name: ${{ env.AUROX_TAG }}
+          name: AUROX ${{ env.AUROX_TAG }}
           generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(env.AUROX_TAG, '-') }}
           files: |
-            release/AUROX-${{ github.ref_name }}.apk
-            release/AUROX-${{ github.ref_name }}.apk.sha256
+            release/AUROX-${{ env.AUROX_TAG }}.apk
+            release/AUROX-${{ env.AUROX_TAG }}.apk.sha256

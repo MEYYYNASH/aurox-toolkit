@@ -47,8 +47,8 @@ data class UserSettings(
     val historyRecordingEnabled: Boolean = true,
     val autoUpdateCheckEnabled: Boolean = true,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
-    val githubOwner: String = "aurox-toolkit",
-    val githubRepo: String = "AUROX",
+    val githubOwner: String = "MEYYYNASH",
+    val githubRepo: String = "aurox-toolkit",
     val lastUpdateCheckMs: Long = 0L,
     val lastKnownLatestVersion: String = "",
     val skippedVersion: String = ""
@@ -87,8 +87,8 @@ class PreferencesRepository(private val context: Context) {
             historyRecordingEnabled = prefs[Keys.HISTORY_RECORDING] ?: true,
             autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
             updateChannel = UpdateChannel.fromId(prefs[Keys.UPDATE_CHANNEL] ?: UpdateChannel.STABLE.id),
-            githubOwner = prefs[Keys.GITHUB_OWNER] ?: "aurox-toolkit",
-            githubRepo = prefs[Keys.GITHUB_REPO] ?: "AUROX",
+            githubOwner = prefs[Keys.GITHUB_OWNER] ?: "MEYYYNASH",
+            githubRepo = prefs[Keys.GITHUB_REPO] ?: "aurox-toolkit",
             lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK_MS] ?: 0L,
             lastKnownLatestVersion = prefs[Keys.LAST_KNOWN_VERSION] ?: "",
             skippedVersion = prefs[Keys.SKIPPED_VERSION] ?: ""
@@ -107,8 +107,8 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setAutoUpdateCheckEnabled(enabled: Boolean) = update { it[Keys.AUTO_UPDATE_CHECK] = enabled }
     suspend fun setUpdateChannel(channel: UpdateChannel) = update { it[Keys.UPDATE_CHANNEL] = channel.id }
     suspend fun setGitHubRepository(owner: String, repo: String) = update {
-        it[Keys.GITHUB_OWNER] = owner.trim().ifEmpty { "aurox-toolkit" }
-        it[Keys.GITHUB_REPO] = repo.trim().ifEmpty { "AUROX" }
+        it[Keys.GITHUB_OWNER] = owner.trim().ifEmpty { "MEYYYNASH" }
+        it[Keys.GITHUB_REPO] = repo.trim().ifEmpty { "aurox-toolkit" }
     }
     suspend fun recordUpdateCheck(timestampMs: Long, latestVersion: String) = update {
         it[Keys.LAST_UPDATE_CHECK_MS] = timestampMs
