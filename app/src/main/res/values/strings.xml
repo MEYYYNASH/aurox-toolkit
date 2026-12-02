@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aurox</string>
+    <string name="app_full_name">AUROX Digital Toolkit</string>
+    <string name="app_tagline">One App. Unlimited Possibilities.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_files">Files</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_settings">Settings</string>
+    <string name="search_placeholder">Search tools, files, or activities...</string>
+    <string name="privacy_offline_notice">All files are processed locally on your device. Private files are never uploaded.</string>
+</resources>

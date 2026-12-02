@@ -1,0 +1,6 @@
+{
+  "name": "Aurox",
+  "description": "All-in-One Digital Toolkit for offline image conversion, PDF management, QR code generation, text & developer utilities, local file management, and GitHub release updates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
