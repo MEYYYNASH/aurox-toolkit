@@ -101,19 +101,20 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | "${'$'}{ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.1.0'
+          gradle-version: '9.3.1'
 
       - name: Determine Release Tag & Version
         run: |
@@ -148,10 +149,10 @@ jobs:
           KEY_PASSWORD: ${'$'}{{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "${'$'}STORE_PASSWORD" ] && [ -n "${'$'}KEYSTORE_PATH" ]; then
-            gradle assembleRelease
+            gradle assembleRelease --no-daemon
             APK_PATH="app/build/outputs/apk/release/app-release.apk"
           else
-            gradle assembleDebug
+            gradle assembleDebug --no-daemon
             APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
           fi
           mkdir -p release
