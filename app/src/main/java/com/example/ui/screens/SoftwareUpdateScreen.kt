@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
@@ -45,8 +46,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,12 +72,112 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private val GITHUB_WORKFLOW_YAML = """
+name: AUROX Android Release
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: 'Release version tag (e.g. v1.0.1)'
+        required: true
+        default: 'v1.0.1'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and Publish AUROX APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+
+      - name: Determine Release Tag & Version
+        run: |
+          if [ -n "${'$'}{{ github.event.inputs.version_tag }}" ]; then
+            RAW_TAG="${'$'}{{ github.event.inputs.version_tag }}"
+          elif [[ "${'$'}{GITHUB_REF}" == refs/tags/v* ]]; then
+            RAW_TAG="${'$'}{GITHUB_REF_NAME}"
+          else
+            RAW_TAG="v1.0.${'$'}{GITHUB_RUN_NUMBER}"
+          fi
+          VERSION="${'$'}{RAW_TAG#v}"
+          echo "AUROX_TAG=${'$'}RAW_TAG" >> "${'$'}GITHUB_ENV"
+          echo "AUROX_VERSION_NAME=${'$'}VERSION" >> "${'$'}GITHUB_ENV"
+          echo "AUROX_VERSION_CODE=${'$'}GITHUB_RUN_NUMBER" >> "${'$'}GITHUB_ENV"
+
+      - name: Prepare Signing Keystore
+        env:
+          KEYSTORE_BASE64: ${'$'}{{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "${'$'}KEYSTORE_BASE64" ]; then
+            echo "${'$'}KEYSTORE_BASE64" | base64 --decode > "${'$'}RUNNER_TEMP/aurox-release.jks"
+            echo "KEYSTORE_PATH=${'$'}RUNNER_TEMP/aurox-release.jks" >> "${'$'}GITHUB_ENV"
+          elif [ -f "debug.keystore.base64" ]; then
+            base64 --decode debug.keystore.base64 > "debug.keystore"
+          else
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Build Signed APK
+        env:
+          STORE_PASSWORD: ${'$'}{{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${'$'}{{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "${'$'}STORE_PASSWORD" ] && [ -n "${'$'}KEYSTORE_PATH" ]; then
+            gradle assembleRelease
+            APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          else
+            gradle assembleDebug
+            APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          fi
+          mkdir -p release
+          cp "${'$'}APK_PATH" "release/AUROX-${'$'}{AUROX_TAG}.apk"
+          cd release
+          sha256sum "AUROX-${'$'}{AUROX_TAG}.apk" > "AUROX-${'$'}{AUROX_TAG}.apk.sha256"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${'$'}{{ env.AUROX_TAG }}
+          name: AUROX ${'$'}{{ env.AUROX_TAG }}
+          generate_release_notes: true
+          prerelease: ${'$'}{{ contains(env.AUROX_TAG, '-') }}
+          files: |
+            release/AUROX-${'$'}{{ env.AUROX_TAG }}.apk
+            release/AUROX-${'$'}{{ env.AUROX_TAG }}.apk.sha256
+""".trimIndent()
+
 @Composable
 fun SoftwareUpdateScreen(
     viewModel: AuroxViewModel,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val colors = LocalAuroxColors.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
@@ -375,6 +478,18 @@ fun SoftwareUpdateScreen(
                             Spacer(Modifier.width(4.dp))
                             Text("GitHub Releases")
                         }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(GITHUB_WORKFLOW_YAML))
+                            viewModel.postNotification("Workflow Copied", "Copied .github/workflows/android-release.yml to clipboard.")
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Copy GitHub Actions Workflow YAML")
                     }
                 }
             }
