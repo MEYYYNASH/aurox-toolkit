@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.aurox.kvnrtx"
     minSdk = 24
     targetSdk = 36
-    versionCode = System.getenv("AUROX_VERSION_CODE")?.toIntOrNull() ?: 1
-    versionName = System.getenv("AUROX_VERSION_NAME") ?: "1.0.0"
+    versionCode = System.getenv("AUROX_VERSION_CODE")?.toIntOrNull() ?: 2
+    versionName = System.getenv("AUROX_VERSION_NAME") ?: "1.0.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

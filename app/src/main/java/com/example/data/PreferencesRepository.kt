@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.ui.theme.AccentPreset
+import com.example.ui.theme.GlassStyle
 import com.example.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -26,9 +27,9 @@ enum class UpdateChannel(val id: String, val label: String) {
 }
 
 enum class FileSortOrder(val id: String, val label: String) {
-    DATE_DESC("date_desc", "Newest First"),
+    DATE_DESC("date_desc", "Newest first"),
     NAME_ASC("name_asc", "Name (A-Z)"),
-    SIZE_DESC("size_desc", "Largest First");
+    SIZE_DESC("size_desc", "Largest first");
 
     companion object {
         fun fromId(id: String): FileSortOrder = entries.firstOrNull { it.id == id } ?: DATE_DESC
@@ -37,7 +38,8 @@ enum class FileSortOrder(val id: String, val label: String) {
 
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
-    val accentPreset: AccentPreset = AccentPreset.INDIGO,
+    val accentPreset: AccentPreset = AccentPreset.MINT_VIOLET,
+    val glassStyle: GlassStyle = GlassStyle.FROSTED,
     val animationsEnabled: Boolean = true,
     val language: String = "English",
     val defaultSaveToVault: Boolean = true,
@@ -51,13 +53,16 @@ data class UserSettings(
     val githubRepo: String = "aurox-toolkit",
     val lastUpdateCheckMs: Long = 0L,
     val lastKnownLatestVersion: String = "",
-    val skippedVersion: String = ""
+    val skippedVersion: String = "",
+    val installedVersionName: String = "1.0.2",
+    val installedVersionCode: Int = 2
 )
 
 class PreferencesRepository(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT_PRESET = stringPreferencesKey("accent_preset")
+        val GLASS_STYLE = stringPreferencesKey("glass_style")
         val ANIMATIONS = booleanPreferencesKey("animations_enabled")
         val LANGUAGE = stringPreferencesKey("language")
         val SAVE_TO_VAULT = booleanPreferencesKey("default_save_to_vault")
@@ -72,12 +77,15 @@ class PreferencesRepository(private val context: Context) {
         val LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
         val LAST_KNOWN_VERSION = stringPreferencesKey("last_known_latest_version")
         val SKIPPED_VERSION = stringPreferencesKey("skipped_version")
+        val INSTALLED_VERSION_NAME = stringPreferencesKey("installed_version_name")
+        val INSTALLED_VERSION_CODE = intPreferencesKey("installed_version_code")
     }
 
     val settings: Flow<UserSettings> = context.auroxDataStore.data.map { prefs ->
         UserSettings(
             themeMode = ThemeMode.fromId(prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.id),
-            accentPreset = AccentPreset.fromId(prefs[Keys.ACCENT_PRESET] ?: AccentPreset.INDIGO.id),
+            accentPreset = AccentPreset.fromId(prefs[Keys.ACCENT_PRESET] ?: AccentPreset.MINT_VIOLET.id),
+            glassStyle = GlassStyle.fromId(prefs[Keys.GLASS_STYLE] ?: GlassStyle.FROSTED.id),
             animationsEnabled = prefs[Keys.ANIMATIONS] ?: true,
             language = prefs[Keys.LANGUAGE] ?: "English",
             defaultSaveToVault = prefs[Keys.SAVE_TO_VAULT] ?: true,
@@ -91,12 +99,15 @@ class PreferencesRepository(private val context: Context) {
             githubRepo = prefs[Keys.GITHUB_REPO] ?: "aurox-toolkit",
             lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK_MS] ?: 0L,
             lastKnownLatestVersion = prefs[Keys.LAST_KNOWN_VERSION] ?: "",
-            skippedVersion = prefs[Keys.SKIPPED_VERSION] ?: ""
+            skippedVersion = prefs[Keys.SKIPPED_VERSION] ?: "",
+            installedVersionName = prefs[Keys.INSTALLED_VERSION_NAME] ?: "1.0.2",
+            installedVersionCode = prefs[Keys.INSTALLED_VERSION_CODE] ?: 2
         )
     }
 
     suspend fun setThemeMode(mode: ThemeMode) = update { it[Keys.THEME_MODE] = mode.id }
     suspend fun setAccentPreset(preset: AccentPreset) = update { it[Keys.ACCENT_PRESET] = preset.id }
+    suspend fun setGlassStyle(style: GlassStyle) = update { it[Keys.GLASS_STYLE] = style.id }
     suspend fun setAnimationsEnabled(enabled: Boolean) = update { it[Keys.ANIMATIONS] = enabled }
     suspend fun setLanguage(language: String) = update { it[Keys.LANGUAGE] = language }
     suspend fun setDefaultSaveToVault(enabled: Boolean) = update { it[Keys.SAVE_TO_VAULT] = enabled }
@@ -106,6 +117,10 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setHistoryRecordingEnabled(enabled: Boolean) = update { it[Keys.HISTORY_RECORDING] = enabled }
     suspend fun setAutoUpdateCheckEnabled(enabled: Boolean) = update { it[Keys.AUTO_UPDATE_CHECK] = enabled }
     suspend fun setUpdateChannel(channel: UpdateChannel) = update { it[Keys.UPDATE_CHANNEL] = channel.id }
+    suspend fun setInstalledVersion(versionName: String, versionCode: Int) = update {
+        it[Keys.INSTALLED_VERSION_NAME] = versionName
+        it[Keys.INSTALLED_VERSION_CODE] = versionCode
+    }
     suspend fun setGitHubRepository(owner: String, repo: String) = update {
         it[Keys.GITHUB_OWNER] = owner.trim().ifEmpty { "MEYYYNASH" }
         it[Keys.GITHUB_REPO] = repo.trim().ifEmpty { "aurox-toolkit" }

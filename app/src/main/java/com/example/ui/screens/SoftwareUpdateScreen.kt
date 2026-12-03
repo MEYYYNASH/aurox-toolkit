@@ -377,6 +377,21 @@ fun SoftwareUpdateScreen(
                                     Text("Export / Share Verified APK")
                                 }
                             }
+                            is UpdateUiState.Installed -> {
+                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = colors.success, modifier = Modifier.size(32.dp))
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "Installed · AUROX ${state.versionName} is now running.",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.success
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                AuroxPrimaryButton(
+                                    text = "Check again",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { viewModel.checkForUpdates(manual = true) }
+                                )
+                            }
                             is UpdateUiState.Offline -> {
                                 Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = colors.warning)
                                 Spacer(Modifier.height(6.dp))
@@ -401,6 +416,10 @@ fun SoftwareUpdateScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                AuroxUpdateCheckCard(viewModel = viewModel)
             }
 
             // Channel & Auto-Check Settings

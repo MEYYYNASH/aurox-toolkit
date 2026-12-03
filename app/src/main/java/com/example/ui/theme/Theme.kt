@@ -43,41 +43,54 @@ data class AuroxExtendedColors(
     val textSecondary: Color,
     val success: Color,
     val warning: Color,
-    val error: Color
-)
+    val error: Color,
+    val glassStyle: GlassStyle = GlassStyle.FROSTED,
+    val animationsEnabled: Boolean = true
+) {
+    val surface: Color get() = bgSecondary
+    val surface2: Color get() = cardSurface
+    val line: Color get() = glassBorder
+    val accentA: Color get() = accentPrimary
+    val accentB: Color get() = accentSecondary
+    val textMuted: Color get() = textSecondary
+}
 
 val LocalAuroxColors = staticCompositionLocalOf {
     AuroxExtendedColors(
         isDark = true,
-        bgPrimary = AuroxDarkBgPrimary,
-        bgSecondary = AuroxDarkBgSecondary,
-        cardSurface = AuroxDarkCard,
-        cardElevated = AuroxDarkCardElevated,
-        glassBorder = AuroxDarkGlassBorder,
-        glassSheen = Color.White.copy(alpha = 0.06f),
-        accentPrimary = AuroxPrimaryAccent,
-        accentSecondary = AuroxSecondaryAccent,
-        highlight = AuroxHighlight,
-        textPrimary = AuroxDarkTextPrimary,
-        textSecondary = AuroxDarkTextSecondary,
+        bgPrimary = AuroxDarkBg,
+        bgSecondary = AuroxDarkSurface,
+        cardSurface = AuroxDarkSurface2,
+        cardElevated = AuroxDarkSurface2,
+        glassBorder = AuroxDarkLine,
+        glassSheen = AuroxDarkText.copy(alpha = 0.10f),
+        accentPrimary = AccentPreset.MINT_VIOLET.accentA,
+        accentSecondary = AccentPreset.MINT_VIOLET.accentB,
+        highlight = AccentPreset.MINT_VIOLET.accentA,
+        textPrimary = AuroxDarkText,
+        textSecondary = AuroxDarkMuted,
         success = AuroxSuccess,
         warning = AuroxWarning,
-        error = AuroxError
+        error = AuroxError,
+        glassStyle = GlassStyle.FROSTED,
+        animationsEnabled = true
     )
 }
 
 val AuroxShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(30.dp)
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(18.dp),
+    medium = RoundedCornerShape(26.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(34.dp)
 )
 
 @Composable
 fun AuroxTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
-    accentPreset: AccentPreset = AccentPreset.INDIGO,
+    accentPreset: AccentPreset = AccentPreset.MINT_VIOLET,
+    glassStyle: GlassStyle = GlassStyle.FROSTED,
+    animationsEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -89,47 +102,47 @@ fun AuroxTheme(
 
     val colorScheme = if (useDark) {
         darkColorScheme(
-            primary = accentPreset.primary,
-            onPrimary = Color.White,
-            primaryContainer = accentPreset.primary.copy(alpha = 0.22f),
-            onPrimaryContainer = accentPreset.highlight,
-            secondary = accentPreset.secondary,
-            onSecondary = Color(0xFF04131B),
-            secondaryContainer = accentPreset.secondary.copy(alpha = 0.2f),
-            onSecondaryContainer = accentPreset.highlight,
-            tertiary = accentPreset.highlight,
-            onTertiary = Color(0xFF04131B),
-            background = AuroxDarkBgPrimary,
-            onBackground = AuroxDarkTextPrimary,
-            surface = AuroxDarkBgSecondary,
-            onSurface = AuroxDarkTextPrimary,
-            surfaceVariant = AuroxDarkCard,
-            onSurfaceVariant = AuroxDarkTextSecondary,
-            outline = AuroxDarkGlassBorder,
-            outlineVariant = AuroxDarkGlassBorder.copy(alpha = 0.5f),
+            primary = accentPreset.accentA,
+            onPrimary = Color(0xFF070A12),
+            primaryContainer = accentPreset.accentA.copy(alpha = 0.22f),
+            onPrimaryContainer = accentPreset.accentA,
+            secondary = accentPreset.accentB,
+            onSecondary = Color.White,
+            secondaryContainer = accentPreset.accentB.copy(alpha = 0.22f),
+            onSecondaryContainer = accentPreset.accentB,
+            tertiary = accentPreset.accentA,
+            onTertiary = Color(0xFF070A12),
+            background = AuroxDarkBg,
+            onBackground = AuroxDarkText,
+            surface = AuroxDarkSurface,
+            onSurface = AuroxDarkText,
+            surfaceVariant = AuroxDarkSurface2,
+            onSurfaceVariant = AuroxDarkMuted,
+            outline = AuroxDarkLine,
+            outlineVariant = AuroxDarkLine.copy(alpha = 0.5f),
             error = AuroxError,
-            onError = Color.White
+            onError = Color(0xFF070A12)
         )
     } else {
         lightColorScheme(
-            primary = accentPreset.primary,
-            onPrimary = Color.White,
-            primaryContainer = accentPreset.primary.copy(alpha = 0.14f),
-            onPrimaryContainer = accentPreset.primary,
-            secondary = accentPreset.secondary,
+            primary = accentPreset.accentA,
+            onPrimary = Color(0xFF10152A),
+            primaryContainer = accentPreset.accentA.copy(alpha = 0.18f),
+            onPrimaryContainer = Color(0xFF10152A),
+            secondary = accentPreset.accentB,
             onSecondary = Color.White,
-            secondaryContainer = accentPreset.secondary.copy(alpha = 0.14f),
-            onSecondaryContainer = accentPreset.secondary,
-            tertiary = accentPreset.highlight,
-            onTertiary = Color.White,
-            background = AuroxLightBgPrimary,
-            onBackground = AuroxLightTextPrimary,
-            surface = AuroxLightCard,
-            onSurface = AuroxLightTextPrimary,
-            surfaceVariant = AuroxLightBgSecondary,
-            onSurfaceVariant = AuroxLightTextSecondary,
-            outline = AuroxLightGlassBorder,
-            outlineVariant = AuroxLightGlassBorder.copy(alpha = 0.6f),
+            secondaryContainer = accentPreset.accentB.copy(alpha = 0.16f),
+            onSecondaryContainer = accentPreset.accentB,
+            tertiary = accentPreset.accentA,
+            onTertiary = Color(0xFF10152A),
+            background = AuroxLightBg,
+            onBackground = AuroxLightText,
+            surface = AuroxLightSurface,
+            onSurface = AuroxLightText,
+            surfaceVariant = AuroxLightSurface2,
+            onSurfaceVariant = AuroxLightMuted,
+            outline = AuroxLightLine,
+            outlineVariant = AuroxLightLine.copy(alpha = 0.6f),
             error = AuroxError,
             onError = Color.White
         )
@@ -138,38 +151,42 @@ fun AuroxTheme(
     val extendedColors = if (useDark) {
         AuroxExtendedColors(
             isDark = true,
-            bgPrimary = AuroxDarkBgPrimary,
-            bgSecondary = AuroxDarkBgSecondary,
-            cardSurface = AuroxDarkCard,
-            cardElevated = AuroxDarkCardElevated,
-            glassBorder = AuroxDarkGlassBorder,
-            glassSheen = Color.White.copy(alpha = 0.06f),
-            accentPrimary = accentPreset.primary,
-            accentSecondary = accentPreset.secondary,
-            highlight = accentPreset.highlight,
-            textPrimary = AuroxDarkTextPrimary,
-            textSecondary = AuroxDarkTextSecondary,
+            bgPrimary = AuroxDarkBg,
+            bgSecondary = AuroxDarkSurface,
+            cardSurface = AuroxDarkSurface2,
+            cardElevated = AuroxDarkSurface2,
+            glassBorder = AuroxDarkLine,
+            glassSheen = AuroxDarkText.copy(alpha = 0.10f),
+            accentPrimary = accentPreset.accentA,
+            accentSecondary = accentPreset.accentB,
+            highlight = accentPreset.accentA,
+            textPrimary = AuroxDarkText,
+            textSecondary = AuroxDarkMuted,
             success = AuroxSuccess,
             warning = AuroxWarning,
-            error = AuroxError
+            error = AuroxError,
+            glassStyle = glassStyle,
+            animationsEnabled = animationsEnabled
         )
     } else {
         AuroxExtendedColors(
             isDark = false,
-            bgPrimary = AuroxLightBgPrimary,
-            bgSecondary = AuroxLightBgSecondary,
-            cardSurface = AuroxLightCard,
-            cardElevated = AuroxLightCardElevated,
-            glassBorder = AuroxLightGlassBorder,
-            glassSheen = Color.White.copy(alpha = 0.65f),
-            accentPrimary = accentPreset.primary,
-            accentSecondary = accentPreset.secondary,
-            highlight = accentPreset.highlight,
-            textPrimary = AuroxLightTextPrimary,
-            textSecondary = AuroxLightTextSecondary,
+            bgPrimary = AuroxLightBg,
+            bgSecondary = AuroxLightSurface2,
+            cardSurface = AuroxLightSurface,
+            cardElevated = AuroxLightSurface,
+            glassBorder = AuroxLightLine,
+            glassSheen = AuroxLightText.copy(alpha = 0.08f),
+            accentPrimary = accentPreset.accentA,
+            accentSecondary = accentPreset.accentB,
+            highlight = accentPreset.accentB,
+            textPrimary = AuroxLightText,
+            textSecondary = AuroxLightMuted,
             success = AuroxSuccess,
             warning = AuroxWarning,
-            error = AuroxError
+            error = AuroxError,
+            glassStyle = glassStyle,
+            animationsEnabled = animationsEnabled
         )
     }
 

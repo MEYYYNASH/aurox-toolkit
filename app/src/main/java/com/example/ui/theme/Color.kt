@@ -2,78 +2,107 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// AUROX Dark Liquid Glass Palette
-val AuroxDarkBgPrimary = Color(0xFF080B14)
-val AuroxDarkBgSecondary = Color(0xFF101827)
-val AuroxDarkCard = Color(0xFF151F30)
-val AuroxDarkCardElevated = Color(0xFF1B273C)
-val AuroxDarkGlassBorder = Color(0xFF26354D)
+// AUROX Dark Tokens
+val AuroxDarkBg = Color(0xFF070A12)
+val AuroxDarkSurface = Color(0xFF0F1422)
+val AuroxDarkSurface2 = Color(0xFF161C2F)
+val AuroxDarkLine = Color(0xFF232B45)
+val AuroxDarkText = Color(0xFFEEF2FF)
+val AuroxDarkMuted = Color(0xFF8590B3)
 
-val AuroxPrimaryAccent = Color(0xFF6366F1)
-val AuroxSecondaryAccent = Color(0xFF06B6D4)
-val AuroxHighlight = Color(0xFF38BDF8)
+// AUROX Light Tokens
+val AuroxLightBg = Color(0xFFF1F4FB)
+val AuroxLightSurface = Color(0xFFFFFFFF)
+val AuroxLightSurface2 = Color(0xFFE8ECF7)
+val AuroxLightLine = Color(0xFFD6DCEE)
+val AuroxLightText = Color(0xFF10152A)
+val AuroxLightMuted = Color(0xFF5D678A)
 
-val AuroxDarkTextPrimary = Color(0xFFF8FAFC)
-val AuroxDarkTextSecondary = Color(0xFF94A3B8)
+// Legacy compatibility aliases
+val AuroxDarkBgPrimary = AuroxDarkBg
+val AuroxDarkBgSecondary = AuroxDarkSurface
+val AuroxDarkCard = AuroxDarkSurface2
+val AuroxDarkCardElevated = AuroxDarkSurface2
+val AuroxDarkGlassBorder = AuroxDarkLine
+val AuroxPrimaryAccent = Color(0xFF3EF0C8)
+val AuroxSecondaryAccent = Color(0xFF8B7CFF)
+val AuroxHighlight = Color(0xFF3EF0C8)
+val AuroxDarkTextPrimary = AuroxDarkText
+val AuroxDarkTextSecondary = AuroxDarkMuted
 
-// AUROX Light Frosted Glass Palette
-val AuroxLightBgPrimary = Color(0xFFF1F5F9)
-val AuroxLightBgSecondary = Color(0xFFE2E8F0)
-val AuroxLightCard = Color(0xFFFFFFFF)
-val AuroxLightCardElevated = Color(0xFFF8FAFC)
-val AuroxLightGlassBorder = Color(0xFFCBD5E1)
-val AuroxLightTextPrimary = Color(0xFF0F172A)
-val AuroxLightTextSecondary = Color(0xFF475569)
+val AuroxLightBgPrimary = AuroxLightBg
+val AuroxLightBgSecondary = AuroxLightSurface2
+val AuroxLightCard = AuroxLightSurface
+val AuroxLightCardElevated = AuroxLightSurface
+val AuroxLightGlassBorder = AuroxLightLine
+val AuroxLightTextPrimary = AuroxLightText
+val AuroxLightTextSecondary = AuroxLightMuted
 
-// Semantic Status Colors
-val AuroxSuccess = Color(0xFF22C55E)
-val AuroxWarning = Color(0xFFF59E0B)
-val AuroxError = Color(0xFFEF4444)
+// Semantic Status & Tool Tints
+val AuroxSuccess = Color(0xFF5EE08A)
+val AuroxWarning = Color(0xFFFFC857)
+val AuroxError = Color(0xFFFF7A7A)
 
+// Living Background Sphere Colors
+val SphereCoral = Color(0xFFFF7A6B)
+val SphereBlue = Color(0xFF5AA9FF)
+val SphereAmber = Color(0xFFFFC24D)
+val SphereLime = Color(0xFF8EE36B)
+
+// Five Switchable Accent Pairs
 enum class AccentPreset(
     val id: String,
     val label: String,
-    val primary: Color,
-    val secondary: Color,
-    val highlight: Color
+    val accentA: Color,
+    val accentB: Color
 ) {
-    INDIGO(
-        id = "indigo",
-        label = "Electric Indigo",
-        primary = Color(0xFF6366F1),
-        secondary = Color(0xFF06B6D4),
-        highlight = Color(0xFF38BDF8)
+    MINT_VIOLET(
+        id = "mint_violet",
+        label = "Mint & Violet",
+        accentA = Color(0xFF3EF0C8),
+        accentB = Color(0xFF8B7CFF)
     ),
-    CYAN(
-        id = "cyan",
-        label = "Liquid Cyan",
-        primary = Color(0xFF06B6D4),
-        secondary = Color(0xFF38BDF8),
-        highlight = Color(0xFF67E8F9)
+    SKY_VIOLET(
+        id = "sky_violet",
+        label = "Sky & Violet",
+        accentA = Color(0xFF4FD1FF),
+        accentB = Color(0xFF8B7CFF)
     ),
-    SKY(
-        id = "sky",
-        label = "Arctic Blue",
-        primary = Color(0xFF0EA5E9),
-        secondary = Color(0xFF6366F1),
-        highlight = Color(0xFF7DD3FC)
+    AMBER_CORAL(
+        id = "amber_coral",
+        label = "Amber & Coral",
+        accentA = Color(0xFFFFC857),
+        accentB = Color(0xFFFF7A7A)
     ),
-    EMERALD(
-        id = "emerald",
-        label = "Prism Emerald",
-        primary = Color(0xFF10B981),
-        secondary = Color(0xFF06B6D4),
-        highlight = Color(0xFF34D399)
+    EMERALD_SKY(
+        id = "emerald_sky",
+        label = "Emerald & Sky",
+        accentA = Color(0xFF5EE08A),
+        accentB = Color(0xFF4FD1FF)
     ),
-    VIOLET(
-        id = "violet",
-        label = "Nebula Violet",
-        primary = Color(0xFF8B5CF6),
-        secondary = Color(0xFFEC4899),
-        highlight = Color(0xFFA78BFA)
+    PINK_VIOLET(
+        id = "pink_violet",
+        label = "Rose & Violet",
+        accentA = Color(0xFFFF7AD9),
+        accentB = Color(0xFF8B7CFF)
     );
 
+    val primary: Color get() = accentA
+    val secondary: Color get() = accentB
+    val highlight: Color get() = accentA
+
     companion object {
-        fun fromId(id: String): AccentPreset = entries.firstOrNull { it.id == id } ?: INDIGO
+        val INDIGO get() = MINT_VIOLET
+        fun fromId(id: String): AccentPreset = entries.firstOrNull { it.id == id } ?: MINT_VIOLET
+    }
+}
+
+enum class GlassStyle(val id: String, val label: String) {
+    CLEAR("clear", "Clear"),
+    FROSTED("frosted", "Frosted"),
+    BLUR("blur", "Blur");
+
+    companion object {
+        fun fromId(id: String): GlassStyle = entries.firstOrNull { it.id == id } ?: FROSTED
     }
 }

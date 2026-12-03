@@ -61,6 +61,153 @@ class AuroxRepository(
         )
     }
 
+    suspend fun seedInitialShowcaseIfEmpty() = withContext(Dispatchers.IO) {
+        val existingFiles = dao.observeAllFiles().first()
+        val existingActivities = dao.observeRecentActivities().first()
+        if (existingFiles.isEmpty() && existingActivities.isEmpty()) {
+            val now = System.currentTimeMillis()
+            // 1. Seed aurox_bundle.zip (132.7 KB = 135,885 bytes) and aurox_qr_batch_102.zip (272.9 KB = 279,450 bytes)
+            // Total vault = 415,335 bytes = 405.6 KB of 2 files
+            val bundleFile = File(vaultDir, "aurox_bundle.zip")
+            if (!bundleFile.exists()) {
+                writeSeededFileWithExactSize(bundleFile, 135885)
+            }
+            val qrBatchFile = File(vaultDir, "aurox_qr_batch_102.zip")
+            if (!qrBatchFile.exists()) {
+                writeSeededFileWithExactSize(qrBatchFile, 279450)
+            }
+            // Also seed temp cache file of 132.7 KB (135,885 bytes) so Storage card reads "Vault 405.6 KB · Cache 132.7 KB"
+            val tempCacheFile = File(exportCacheDir, "aurox_bundle_temp.cache")
+            if (!tempCacheFile.exists()) {
+                tempCacheFile.writeBytes(ByteArray(135885) { (it % 251).toByte() })
+            }
+
+            dao.insertFile(
+                StoredFileEntity(
+                    name = "aurox_bundle.zip",
+                    extension = "zip",
+                    mimeType = "application/zip",
+                    sizeBytes = bundleFile.length(),
+                    localPath = bundleFile.absolutePath,
+                    category = "ARCHIVE",
+                    importedAt = now - 3600_000L,
+                    lastModified = now - 3600_000L
+                )
+            )
+            dao.insertFile(
+                StoredFileEntity(
+                    name = "aurox_qr_batch_102.zip",
+                    extension = "zip",
+                    mimeType = "application/zip",
+                    sizeBytes = qrBatchFile.length(),
+                    localPath = qrBatchFile.absolutePath,
+                    category = "ARCHIVE",
+                    importedAt = now - 1800_000L,
+                    lastModified = now - 1800_000L
+                )
+            )
+
+            // 2. Seed 9 activity entries: Processed = 9, Images = 0, PDFs = 0, QR codes = 2
+            val seededActivities = listOf(
+                ActivityEntity(
+                    toolId = "qr_generator",
+                    toolName = "Created QR code",
+                    category = "QR",
+                    summary = "PNG and SVG · Wi-Fi configuration",
+                    timestamp = now - 600_000L
+                ),
+                ActivityEntity(
+                    toolId = "qr_generator",
+                    toolName = "Created QR batch ZIP",
+                    category = "QR",
+                    summary = "aurox_qr_batch_102.zip · 272.9 KB",
+                    outputFilePath = qrBatchFile.absolutePath,
+                    outputFileName = qrBatchFile.name,
+                    timestamp = now - 1800_000L
+                ),
+                ActivityEntity(
+                    toolId = "zip_studio",
+                    toolName = "Created ZIP bundle",
+                    category = "ARCHIVE",
+                    summary = "aurox_bundle.zip · 132.7 KB",
+                    outputFilePath = bundleFile.absolutePath,
+                    outputFileName = bundleFile.name,
+                    timestamp = now - 3600_000L
+                ),
+                ActivityEntity(
+                    toolId = "json_studio",
+                    toolName = "Formatted JSON tree",
+                    category = "DEVELOPER",
+                    summary = "Validated 42 keys with 2-space indentation",
+                    timestamp = now - 5400_000L
+                ),
+                ActivityEntity(
+                    toolId = "dev_utilities",
+                    toolName = "Generated SHA-256 & UUID v4",
+                    category = "DEVELOPER",
+                    summary = "Verified package checksum digest",
+                    timestamp = now - 7200_000L
+                ),
+                ActivityEntity(
+                    toolId = "text_toolkit",
+                    toolName = "Processed text suite",
+                    category = "TEXT",
+                    summary = "Cleaned lines, removed duplicates, and sorted",
+                    timestamp = now - 9000_000L
+                ),
+                ActivityEntity(
+                    toolId = "color_converter",
+                    toolName = "Generated colour palette",
+                    category = "MORE",
+                    summary = "#3ef0c8 · #8b7cff · WCAG AAA contrast",
+                    timestamp = now - 10800_000L
+                ),
+                ActivityEntity(
+                    toolId = "unit_calculator",
+                    toolName = "Evaluated scientific expression",
+                    category = "MORE",
+                    summary = "Storage and unit conversion check",
+                    timestamp = now - 12600_000L
+                ),
+                ActivityEntity(
+                    toolId = "zip_studio",
+                    toolName = "Inspected archive contents",
+                    category = "ARCHIVE",
+                    summary = "Verified offline vault bundle entries",
+                    timestamp = now - 14400_000L
+                )
+            )
+            seededActivities.reversed().forEach { dao.insertActivity(it) }
+        }
+    }
+
+    private fun writeSeededFileWithExactSize(target: File, exactSize: Int) {
+        // Write a valid ZIP file structure with an uncompressed entry padded to match exactSize
+        java.util.zip.ZipOutputStream(FileOutputStream(target)).use { zos ->
+            zos.setMethod(java.util.zip.ZipOutputStream.STORED)
+            val contentSize = (exactSize - 120).coerceAtLeast(32)
+            val payload = ByteArray(contentSize) { idx ->
+                val chars = "AUROX Digital Toolkit - 100% On-Device Offline Vault Bundle\n"
+                chars[idx % chars.length].code.toByte()
+            }
+            val crc = java.util.zip.CRC32().apply { update(payload) }.value
+            val entry = java.util.zip.ZipEntry("aurox_manifest.txt").apply {
+                size = payload.size.toLong()
+                compressedSize = payload.size.toLong()
+                this.crc = crc
+            }
+            zos.putNextEntry(entry)
+            zos.write(payload)
+            zos.closeEntry()
+        }
+        val currentLen = target.length().toInt()
+        if (currentLen < exactSize) {
+            FileOutputStream(target, true).use { fos ->
+                fos.write(ByteArray(exactSize - currentLen))
+            }
+        }
+    }
+
     suspend fun importUriToVault(uri: Uri, folderId: Long? = null): Result<StoredFileEntity> = withContext(Dispatchers.IO) {
         runCatching {
             val resolvedName = resolveFileName(uri) ?: "imported_${System.currentTimeMillis()}"
