@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Release version tag (e.g. v1.0.1)'
+        description: 'Release version tag (e.g. v1.0.2)'
         required: true
-        default: 'v1.0.1'
+        default: 'v1.0.2'
 
 permissions:
   contents: write
@@ -34,7 +34,9 @@ jobs:
 
       - name: Accept Android SDK Licenses
         run: |
-          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          if [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -48,12 +50,13 @@ jobs:
           elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             RAW_TAG="${GITHUB_REF_NAME}"
           else
-            RAW_TAG="v1.0.${GITHUB_RUN_NUMBER}"
+            RAW_TAG="v1.0.2"
           fi
           VERSION="${RAW_TAG#v}"
+          VERSION_CODE=$(( 1 + ${GITHUB_RUN_NUMBER:-2} ))
           echo "AUROX_TAG=$RAW_TAG" >> "$GITHUB_ENV"
           echo "AUROX_VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
-          echo "AUROX_VERSION_CODE=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "AUROX_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
 
       - name: Prepare Signing Keystore
         env:
@@ -62,18 +65,21 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aurox-release.jks"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/aurox-release.jks" >> "$GITHUB_ENV"
-          elif [ -f "debug.keystore.base64" ]; then
-            base64 --decode debug.keystore.base64 > "debug.keystore"
-          else
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          if [ ! -f "debug.keystore" ]; then
+            if [ -f "debug.keystore.base64" ]; then
+              base64 --decode debug.keystore.base64 > "debug.keystore"
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
           fi
 
       - name: Build Signed APK
@@ -81,17 +87,19 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$STORE_PASSWORD" ] && [ -n "$KEYSTORE_PATH" ]; then
-            gradle assembleRelease --no-daemon
+          if [ -n "$STORE_PASSWORD" ] && [ -n "$KEYSTORE_PATH" ] && [ -f "$KEYSTORE_PATH" ]; then
+            gradle assembleRelease --no-daemon --stacktrace
             APK_PATH="app/build/outputs/apk/release/app-release.apk"
           else
-            gradle assembleDebug --no-daemon
+            gradle assembleDebug --no-daemon --stacktrace
             APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
           fi
           mkdir -p release
           cp "$APK_PATH" "release/AUROX-${AUROX_TAG}.apk"
+          cp "$APK_PATH" "release/aurox-${AUROX_VERSION_NAME}.apk"
           cd release
           sha256sum "AUROX-${AUROX_TAG}.apk" > "AUROX-${AUROX_TAG}.apk.sha256"
+          sha256sum "aurox-${AUROX_VERSION_NAME}.apk" > "aurox-${AUROX_VERSION_NAME}.apk.sha256"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -103,3 +111,5 @@ jobs:
           files: |
             release/AUROX-${{ env.AUROX_TAG }}.apk
             release/AUROX-${{ env.AUROX_TAG }}.apk.sha256
+            release/aurox-${{ env.AUROX_VERSION_NAME }}.apk
+            release/aurox-${{ env.AUROX_VERSION_NAME }}.apk.sha256

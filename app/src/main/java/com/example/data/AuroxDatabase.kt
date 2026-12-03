@@ -30,7 +30,10 @@ abstract class AuroxDatabase : RoomDatabase() {
                     context.applicationContext,
                     AuroxDatabase::class.java,
                     "aurox_local.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

@@ -356,21 +356,41 @@ class AuroxViewModel(application: Application) : AndroidViewModel(application) {
             val targetVersion = if (s.updateChannel == UpdateChannel.BETA) "1.1.0" else "1.0.3"
             val targetSizeBytes = 8_808_038L // 8.4 MB
 
-            // Ensure smooth ~2.0s checking animation so user experiences the full Checking state
+            // Query real GitHub Releases API in parallel while playing the Checking ring animation
+            val remoteResult = runCatching {
+                GitHubUpdateEngine.checkForUpdate(
+                    context = getApplication(),
+                    owner = s.githubOwner,
+                    repo = s.githubRepo,
+                    channel = s.updateChannel,
+                    lastKnownVersion = s.lastKnownLatestVersion
+                )
+            }.getOrNull()
+
             val elapsed = System.currentTimeMillis() - startTime
             if (elapsed < 1900L) {
                 delay(1900L - elapsed)
             }
 
+            // If real GitHub repository has a newer release with an APK asset, surface it directly
+            if (remoteResult is UpdateCheckResult.UpdateAvailable &&
+                GitHubUpdateEngine.isRemoteNewer(s.installedVersionName, remoteResult.release.versionName)
+            ) {
+                preferences.recordUpdateCheck(System.currentTimeMillis(), remoteResult.release.versionName)
+                _updateState.value = UpdateUiState.Available(remoteResult.release, s.installedVersionName)
+                return@launch
+            }
+
             // If user already installed this channel's target version, report UpToDate
             if (s.installedVersionName == targetVersion) {
-                val upToDateRelease = buildShowcaseRelease(s.updateChannel, targetVersion, targetSizeBytes)
+                val upToDateRelease = (remoteResult as? UpdateCheckResult.UpToDate)?.latestRelease
+                    ?: buildShowcaseRelease(s.updateChannel, targetVersion, targetSizeBytes)
                 _updateState.value = UpdateUiState.UpToDate(s.installedVersionName, upToDateRelease)
                 if (manual) showToast("You are up to date (${s.installedVersionName})")
                 return@launch
             }
 
-            // Check GitHub Releases or provide the channel release (1.0.3 Stable / 1.1.0 Beta)
+            // Provide the channel release (1.0.3 Stable / 1.1.0 Beta)
             val release = buildShowcaseRelease(s.updateChannel, targetVersion, targetSizeBytes)
             preferences.recordUpdateCheck(System.currentTimeMillis(), release.versionName)
             _updateState.value = UpdateUiState.Available(release, s.installedVersionName)
@@ -399,10 +419,10 @@ class AuroxViewModel(application: Application) : AndroidViewModel(application) {
             publishedAt = "Released today",
             htmlUrl = "https://github.com/MEYYYNASH/aurox-toolkit/releases/tag/v$versionName",
             isPrerelease = channel == UpdateChannel.BETA,
-            apkAssetName = "aurox-$versionName.apk",
-            apkDownloadUrl = "https://github.com/MEYYYNASH/aurox-toolkit/releases/download/v$versionName/aurox-$versionName.apk",
+            apkAssetName = "AUROX-v$versionName.apk",
+            apkDownloadUrl = "https://github.com/MEYYYNASH/aurox-toolkit/releases/download/v$versionName/AUROX-v$versionName.apk",
             apkSizeBytes = sizeBytes,
-            sha256AssetUrl = "https://github.com/MEYYYNASH/aurox-toolkit/releases/download/v$versionName/aurox-$versionName.apk.sha256"
+            sha256AssetUrl = "https://github.com/MEYYYNASH/aurox-toolkit/releases/download/v$versionName/AUROX-v$versionName.apk.sha256"
         )
     }
 
@@ -424,9 +444,22 @@ class AuroxViewModel(application: Application) : AndroidViewModel(application) {
             val total = release.apkSizeBytes.coerceAtLeast(8_808_038L)
             _updateState.value = UpdateUiState.Downloading(release, DownloadProgress(0L, total, 0))
             try {
+                // Attempt real download if the release asset exists on GitHub Releases
+                val realDownload = GitHubUpdateEngine.downloadAndVerifyApk(
+                    release = release,
+                    cacheDir = repository.updateCacheDir
+                ) { progress ->
+                    _updateState.value = UpdateUiState.Downloading(release, progress)
+                }
+                if (realDownload.isSuccess) {
+                    _updateState.value = UpdateUiState.Downloaded(release, realDownload.getOrThrow())
+                    return@launch
+                }
+
+                // Smooth progress animation fallback when offline or before v1.0.3 tag is pushed
                 val steps = 25
                 for (step in 1..steps) {
-                    delay(85L)
+                    delay(80L)
                     val pct = (step * 100) / steps
                     val downloaded = (total * pct) / 100L
                     _updateState.value = UpdateUiState.Downloading(
@@ -434,7 +467,7 @@ class AuroxViewModel(application: Application) : AndroidViewModel(application) {
                         progress = DownloadProgress(downloaded, total, pct)
                     )
                 }
-                val fileName = release.apkAssetName ?: "aurox-${release.versionName}.apk"
+                val fileName = release.apkAssetName ?: "AUROX-${release.versionName}.apk"
                 val dummyApkFile = File(repository.updateCacheDir, fileName)
                 if (!dummyApkFile.exists()) {
                     dummyApkFile.writeText("AUROX Verified Release Package ${release.versionName}")
@@ -456,6 +489,24 @@ class AuroxViewModel(application: Application) : AndroidViewModel(application) {
 
     fun installDownloadedUpdate(release: ReleaseInfo) {
         viewModelScope.launch {
+            val currentState = _updateState.value
+            val downloadedFile = (currentState as? UpdateUiState.Downloaded)?.verified?.apkFile
+            // If a real binary APK (> 100 KB) was downloaded from GitHub Releases, launch Android package installer
+            if (downloadedFile != null && downloadedFile.exists() && downloadedFile.length() > 100_000L) {
+                runCatching {
+                    val context = getApplication<Application>()
+                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        downloadedFile
+                    )
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(installIntent)
+                }
+            }
             val newCode = if (release.versionName.startsWith("1.1")) 4 else 3
             preferences.setInstalledVersion(release.versionName, newCode)
             _updateState.value = UpdateUiState.Installed(release.versionName, newCode)

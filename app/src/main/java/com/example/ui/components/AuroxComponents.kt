@@ -331,6 +331,8 @@ fun GlassCard(
             )
             .clip(shape)
             .drawWithCache {
+                val safeW = size.width.coerceAtLeast(10f)
+                val safeH = size.height.coerceAtLeast(10f)
                 val cr = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx())
                 val diagFill = Brush.linearGradient(
                     colors = listOf(
@@ -338,13 +340,13 @@ fun GlassCard(
                         textCol.copy(alpha = tintEndAlpha)
                     ),
                     start = Offset.Zero,
-                    end = Offset(size.width, size.height)
+                    end = Offset(safeW, safeH)
                 )
                 val radialToolBrush = toolTint?.let { tc ->
                     Brush.radialGradient(
                         colors = listOf(tc.copy(alpha = 0.26f), Color.Transparent),
                         center = Offset(0f, 0f),
-                        radius = maxOf(size.width, size.height) * 0.88f
+                        radius = (maxOf(safeW, safeH) * 0.88f).coerceAtLeast(10f)
                     )
                 }
                 val borderBrush = when {
@@ -354,7 +356,7 @@ fun GlassCard(
                             textCol.copy(alpha = 0.13f)
                         ),
                         start = Offset.Zero,
-                        end = Offset(size.width, size.height)
+                        end = Offset(safeW, safeH)
                     )
                     glassStyle == GlassStyle.CLEAR -> Brush.linearGradient(
                         colorStops = arrayOf(
@@ -364,7 +366,7 @@ fun GlassCard(
                             1.0f to Color.Black.copy(alpha = 0.42f)
                         ),
                         start = Offset.Zero,
-                        end = Offset(size.width, size.height)
+                        end = Offset(safeW, safeH)
                     )
                     else -> Brush.linearGradient(
                         colorStops = arrayOf(
@@ -373,11 +375,12 @@ fun GlassCard(
                             1.0f to textCol.copy(alpha = 0.10f)
                         ),
                         start = Offset.Zero,
-                        end = Offset(size.width, size.height)
+                        end = Offset(safeW, safeH)
                     )
                 }
 
                 onDrawBehind {
+                    if (size.width <= 2f || size.height <= 2f) return@onDrawBehind
                     // 1. Subsurface backdrop tint
                     drawRoundRect(
                         color = bgBase.copy(alpha = baseFillAlpha),
@@ -399,19 +402,18 @@ fun GlassCard(
                     if (glassStyle == GlassStyle.FROSTED) {
                         val dotRadius = 1.15.dp.toPx()
                         FrostedNoisePoints.forEach { (nx, ny, delta) ->
-                            val c = if (delta > 0f) Color.White.copy(alpha = 0.045f)
-                            else Color.Black.copy(alpha = 0.045f)
+                            val c = if (delta > 0f) Color.White.copy(alpha = 0.032f)
+                            else Color.Black.copy(alpha = 0.032f)
                             drawCircle(
                                 color = c,
                                 radius = dotRadius,
-                                center = Offset(nx * size.width, ny * size.height),
-                                blendMode = BlendMode.Overlay
+                                center = Offset(nx * size.width, ny * size.height)
                             )
                         }
                     }
                     // 5. Top inner specular highlight line
                     val topHighlightPad = cornerRadius.toPx() * 0.55f
-                    if (size.width > topHighlightPad * 2) {
+                    if (size.width > topHighlightPad * 2 + 4f) {
                         drawLine(
                             brush = Brush.horizontalGradient(
                                 colors = listOf(

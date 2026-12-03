@@ -81,29 +81,39 @@ class PreferencesRepository(private val context: Context) {
         val INSTALLED_VERSION_CODE = intPreferencesKey("installed_version_code")
     }
 
-    val settings: Flow<UserSettings> = context.auroxDataStore.data.map { prefs ->
-        UserSettings(
-            themeMode = ThemeMode.fromId(prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.id),
-            accentPreset = AccentPreset.fromId(prefs[Keys.ACCENT_PRESET] ?: AccentPreset.MINT_VIOLET.id),
-            glassStyle = GlassStyle.fromId(prefs[Keys.GLASS_STYLE] ?: GlassStyle.FROSTED.id),
-            animationsEnabled = prefs[Keys.ANIMATIONS] ?: true,
-            language = prefs[Keys.LANGUAGE] ?: "English",
-            defaultSaveToVault = prefs[Keys.SAVE_TO_VAULT] ?: true,
-            defaultImageFormat = prefs[Keys.DEFAULT_IMG_FORMAT] ?: "WEBP",
-            defaultImageQuality = prefs[Keys.DEFAULT_IMG_QUALITY] ?: 85,
-            fileSortOrder = FileSortOrder.fromId(prefs[Keys.FILE_SORT_ORDER] ?: FileSortOrder.DATE_DESC.id),
-            historyRecordingEnabled = prefs[Keys.HISTORY_RECORDING] ?: true,
-            autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
-            updateChannel = UpdateChannel.fromId(prefs[Keys.UPDATE_CHANNEL] ?: UpdateChannel.STABLE.id),
-            githubOwner = prefs[Keys.GITHUB_OWNER] ?: "MEYYYNASH",
-            githubRepo = prefs[Keys.GITHUB_REPO] ?: "aurox-toolkit",
-            lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK_MS] ?: 0L,
-            lastKnownLatestVersion = prefs[Keys.LAST_KNOWN_VERSION] ?: "",
-            skippedVersion = prefs[Keys.SKIPPED_VERSION] ?: "",
-            installedVersionName = prefs[Keys.INSTALLED_VERSION_NAME] ?: "1.0.2",
-            installedVersionCode = prefs[Keys.INSTALLED_VERSION_CODE] ?: 2
-        )
-    }
+    val settings: Flow<UserSettings> = context.auroxDataStore.data
+        .let { flow ->
+            kotlinx.coroutines.flow.flow {
+                try {
+                    flow.collect { emit(it) }
+                } catch (_: Exception) {
+                    emit(androidx.datastore.preferences.core.emptyPreferences())
+                }
+            }
+        }
+        .map { prefs ->
+            UserSettings(
+                themeMode = ThemeMode.fromId(prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.id),
+                accentPreset = AccentPreset.fromId(prefs[Keys.ACCENT_PRESET] ?: AccentPreset.MINT_VIOLET.id),
+                glassStyle = GlassStyle.fromId(prefs[Keys.GLASS_STYLE] ?: GlassStyle.FROSTED.id),
+                animationsEnabled = prefs[Keys.ANIMATIONS] ?: true,
+                language = prefs[Keys.LANGUAGE] ?: "English",
+                defaultSaveToVault = prefs[Keys.SAVE_TO_VAULT] ?: true,
+                defaultImageFormat = prefs[Keys.DEFAULT_IMG_FORMAT] ?: "WEBP",
+                defaultImageQuality = prefs[Keys.DEFAULT_IMG_QUALITY] ?: 85,
+                fileSortOrder = FileSortOrder.fromId(prefs[Keys.FILE_SORT_ORDER] ?: FileSortOrder.DATE_DESC.id),
+                historyRecordingEnabled = prefs[Keys.HISTORY_RECORDING] ?: true,
+                autoUpdateCheckEnabled = prefs[Keys.AUTO_UPDATE_CHECK] ?: true,
+                updateChannel = UpdateChannel.fromId(prefs[Keys.UPDATE_CHANNEL] ?: UpdateChannel.STABLE.id),
+                githubOwner = prefs[Keys.GITHUB_OWNER] ?: "MEYYYNASH",
+                githubRepo = prefs[Keys.GITHUB_REPO] ?: "aurox-toolkit",
+                lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK_MS] ?: 0L,
+                lastKnownLatestVersion = prefs[Keys.LAST_KNOWN_VERSION] ?: "",
+                skippedVersion = prefs[Keys.SKIPPED_VERSION] ?: "",
+                installedVersionName = prefs[Keys.INSTALLED_VERSION_NAME] ?: "1.0.2",
+                installedVersionCode = prefs[Keys.INSTALLED_VERSION_CODE] ?: 2
+            )
+        }
 
     suspend fun setThemeMode(mode: ThemeMode) = update { it[Keys.THEME_MODE] = mode.id }
     suspend fun setAccentPreset(preset: AccentPreset) = update { it[Keys.ACCENT_PRESET] = preset.id }
